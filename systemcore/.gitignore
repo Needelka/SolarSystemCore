@@ -3,3 +3,7 @@ dist
 horizons-raw
 dist-dev/
 preview.html
+
+.env
+.env.*
+!.env.example

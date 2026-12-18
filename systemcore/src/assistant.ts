@@ -32,7 +32,7 @@ async function askApi(history: Msg[], ctx: AssistantContext): Promise<string> {
     model: CFG.model,
     messages: [{ role: 'system', content: `${CFG.systemPrompt}\n${context}` }, ...history],
   });
-  const headers = { 'Content-Type': 'application/json', ...(CFG.apiKey ? { Authorization: `Bearer ${CFG.apiKey}` } : {}) };
+  const headers = { 'Content-Type': 'application/json' };
 
   let status = 0;
   for (let attempt = 0; attempt < 4; attempt++) {
