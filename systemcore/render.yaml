@@ -1,11 +1,33 @@
-# Render.com → New → Blueprint → этот репозиторий. Статический сайт, без сервера.
+# Render.com → New → Blueprint → этот репозиторий.
 services:
+  # Статический сайт (фронтенд)
   - type: web
     name: solar-explorer
     runtime: static
+    rootDir: systemcore
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
+    envVars:
+      # Заполните адресами прокси после его деплоя (см. сервис ниже).
+      - key: VITE_ASSISTANT_URL
+        sync: false
+      - key: VITE_PROXY_URL
+        sync: false
     routes:
       - type: rewrite
         source: /*
         destination: /index.html
+
+  # Серверный прокси: ключ Groq и CORS-доступ к научным API. Ключи вводятся только в панели Render.
+  - type: web
+    name: solar-explorer-proxy
+    runtime: node
+    rootDir: systemcore
+    buildCommand: echo "no build"
+    startCommand: node server/proxy.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGIN
+        value: https://solarsystemcore.onrender.com

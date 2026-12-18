@@ -1,4 +1,6 @@
 import { localized } from './i18n';
+import { propagate, displacementArcsec, arcsecToPixels, detectability, distancePc, clusterVisits, mjdToIso, mjdToYear, SPHEREX_PIXEL_ARCSEC } from './astrometry';
+import { gaiaMovers, spherexEpochs, type GaiaMover, type SpherexObs, type Provenance } from './realdata';
 // «Небо SPHEREx»: настоящие изображения всего неба SPHEREx (QR2, NASA/IPAC IRSA → HiPS CDS)
 // и сравнение эпох: как небо выглядело в обзорах DSS2 / 2MASS / AllWISE и как его видит SPHEREx.
 // Это прямой ответ на задачу челленджа: показать снимки SPHEREx и то, как небо меняется со временем
@@ -17,8 +19,10 @@ type AladinT = {
   getFov(): [number, number];
   on(ev: string, cb: (...a: unknown[]) => void): void;
   newImageSurvey?(id: string): unknown;
+  addCatalog?(c: unknown): void;
 };
-type ALib = { init: Promise<void>; aladin(sel: string | HTMLElement, opts: object): AladinT; imageHiPS?(idOrUrl: string, opts?: object): unknown };
+type CatT = { addSources(s: unknown[]): void; removeAll?(): void; clear?(): void };
+type ALib = { init: Promise<void>; aladin(sel: string | HTMLElement, opts: object): AladinT; imageHiPS?(idOrUrl: string, opts?: object): unknown; catalog?(o: object): CatT; source?(ra: number, dec: number, d?: object): unknown };
 
 const ALADIN_JS = 'https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js';
 
@@ -89,6 +93,118 @@ export function initSkyViewer(): SkyViewer {
 
   const mk = (l: Layer) => (lib!.imageHiPS ? lib!.imageHiPS(l.src) : aladin!.newImageSurvey?.(l.src) ?? l.src);
 
+
+  // ---------- Движущиеся объекты: реальные данные Gaia DR3 + расписание наблюдений SPHEREx (IRSA) ----------
+  // Положения звёзд на эпоху каждого слоя считаются из астрометрии Gaia (эпоха 2016.0, линейное собственное движение).
+  // Это ПРОГНОЗ, а не измерение по пикселям: проверка делается глазами — режим «Мерцание» должен показать звезду в расчётной точке.
+  const mv = {
+    rows: [] as GaiaMover[], obs: [] as SpherexObs[], gaia: null as Provenance | null, irsa: null as Provenance | null,
+    gaiaErr: '', irsaErr: '', busy: false, scanned: false, total: 0,
+  };
+  let catPast: CatT | null = null, catSpx: CatT | null = null;
+  const fmt = (x: number, d = 1) => x.toFixed(d).replace('.', localized(',', '.'));
+  const side = root.querySelector('.sv-side')!;
+  side.insertAdjacentHTML('beforeend', `
+    <div class="ui-micro">${localized("Движущиеся объекты · реальные данные", "Moving objects · real data")}</div>
+    <div class="sv-mv">
+      <div class="sv-mv-row">
+        <select id="sv-mv-pm" class="ui-input" aria-label="${localized("Порог собственного движения", "Proper-motion threshold")}">
+          ${[100, 200, 500, 1000].map((v) => `<option value="${v}"${v === 200 ? ' selected' : ''}>μ &gt; ${v} ${localized("mas/год", "mas/yr")}</option>`).join('')}
+        </select>
+        <button class="ui-btn primary" id="sv-mv-go" type="button">${localized("Сканировать поле", "Scan this field")}</button>
+      </div>
+      <div class="sv-mv-st ui-micro" id="sv-mv-st">${localized("Gaia DR3 + архив IRSA для текущего поля карты", "Gaia DR3 + IRSA archive for the current map field")}</div>
+      <div id="sv-mv-ep"></div>
+      <div class="sv-mv-list" id="sv-mv-list"></div>
+    </div>`);
+
+  function renderEpochs() {
+    const el = root.querySelector('#sv-mv-ep');
+    if (!el) return;
+    if (mv.irsaErr) { el.innerHTML = `<p class="sv-mv-err">${esc(mv.irsaErr)}</p>`; return; }
+    if (!mv.scanned) { el.innerHTML = ''; return; }
+    if (!mv.obs.length) { el.innerHTML = `<p class="sv-mv-note">${localized("IRSA: для этой точки наблюдений SPHEREx не найдено.", "IRSA: no SPHEREx observations found for this point.")}</p>`; return; }
+    const visits = clusterVisits(mv.obs.map((o) => o.startMjd));
+    const first = mv.obs[0].startMjd, last = mv.obs[mv.obs.length - 1].startMjd;
+    const bands = new Map<string, number>();
+    mv.obs.forEach((o) => bands.set(o.band, (bands.get(o.band) ?? 0) + 1));
+    el.innerHTML = `<table class="ui-table sv-mv-t">
+      <tr><td>${localized("Снимков SPHEREx", "SPHEREx images")}</td><td class="n">${mv.obs.length}</td></tr>
+      <tr><td>${localized("Проходов (визитов)", "Passes (visits)")}</td><td class="n">${visits.length}</td></tr>
+      <tr><td>${localized("Первый · последний", "First · last")}</td><td class="n">${mjdToIso(first)} · ${mjdToIso(last)}</td></tr>
+      <tr><td>${localized("Каналы", "Bands")}</td><td class="n">${[...bands].map(([b, n]) => `${esc(b)}×${n}`).join(' ')}</td></tr>
+    </table><p class="sv-mv-src">${esc(mv.irsa?.source ?? '')}${mv.irsa?.via === 'proxy' ? ' · proxy' : ''}</p>`;
+  }
+
+  function renderMovers() {
+    const el = root.querySelector('#sv-mv-list');
+    if (!el) return;
+    if (mv.gaiaErr) { el.innerHTML = `<p class="sv-mv-err">${esc(mv.gaiaErr)}</p>`; return; }
+    if (!mv.scanned) { el.innerHTML = ''; return; }
+    if (!mv.rows.length) { el.innerHTML = `<p class="sv-mv-note">${localized("В поле нет звёзд Gaia DR3 с таким собственным движением. Уменьшите порог или перейдите к цели (например, звезда Барнарда).", "No Gaia DR3 stars with this proper motion in the field. Lower the threshold or go to a target (e.g. Barnard’s Star).")}</p>`; return; }
+    const visits = clusterVisits(mv.obs.map((o) => o.startMjd));
+    const spxBase = visits.length >= 2 ? mjdToYear(visits[visits.length - 1].startMjd) - mjdToYear(visits[0].startMjd) : 0;
+    const dtPast = st.base.yr - st.cmp.yr;
+    el.innerHTML = mv.rows.slice(0, 12).map((r, i) => {
+      const px = arcsecToPixels(displacementArcsec(r, st.cmp.yr, st.base.yr));
+      const own = spxBase > 0 ? arcsecToPixels(displacementArcsec(r, 2000, 2000 + spxBase)) : null;
+      const d = distancePc(r.parallax);
+      const tag = detectability(px);
+      const tagText = tag === 'clear' ? localized("чётко видно", "clearly visible") : tag === 'marginal' ? localized("на пределе", "marginal") : localized("меньше пикселя", "sub-pixel");
+      return `<button type="button" data-mv="${i}" class="${tag}">
+        <span>Gaia DR3 ${esc(r.sourceId)}</span>
+        <small>${r.gMag != null ? `G ${fmt(r.gMag)} · ` : ''}μ ${Math.round(r.pm).toLocaleString(localized('ru-RU', 'en-US'))} mas/${localized('год', 'yr')}${d ? ` · ${fmt(d, d < 10 ? 2 : 1)} ${localized('пк', 'pc')}` : ''}</small>
+        <small class="n">${esc(st.cmp.epoch)} → SPHEREx: ${fmt(px, px < 10 ? 1 : 0)} ${localized('пикс.', 'px')} · ${tagText}</small>
+        ${own != null ? `<small class="n">${localized("за базу SPHEREx", "over SPHEREx baseline")} ${fmt(spxBase * 12, 1)} ${localized("мес.", "mo")}: ${fmt(own, 2)} ${localized("пикс.", "px")}</small>` : ''}
+      </button>`;
+    }).join('') + `<p class="sv-mv-src">${mv.total > 12 ? `${localized("Показано 12 из ", "Showing 12 of ")}${mv.total} · ` : ''}${esc(mv.gaia?.source ?? '')}${mv.gaia?.via === 'proxy' ? ' · proxy' : ''}</p>
+      <p class="sv-mv-note">${localized(`Положения рассчитаны из астрометрии Gaia (эпоха 2016,0) на эпохи слоёв (${fmt(dtPast, 0)} лет между «${st.cmp.epoch}» и SPHEREx). Это прогноз: проверьте его режимом «Мерцание». Пиксель SPHEREx ${SPHEREX_PIXEL_ARCSEC}″.`, `Positions are computed from Gaia astrometry (epoch 2016.0) to each layer’s epoch (${fmt(dtPast, 0)} years between “${st.cmp.epoch}” and SPHEREx). This is a prediction: verify it with Blink mode. SPHEREx pixel ${SPHEREX_PIXEL_ARCSEC}″.`)}</p>`;
+  }
+
+  function drawMarkers() {
+    try {
+      const A = lib; if (!A?.catalog || !A.source || !aladin?.addCatalog) return;
+      if (!catPast) { catPast = A.catalog({ name: 'Gaia → past', shape: 'square', sourceSize: 15, color: '#58c4ff' }); aladin.addCatalog(catPast); }
+      if (!catSpx) { catSpx = A.catalog({ name: 'Gaia → SPHEREx', shape: 'circle', sourceSize: 15, color: '#ff6b2c' }); aladin.addCatalog(catSpx); }
+      catPast.removeAll?.(); catSpx.removeAll?.();
+      const rows = mv.rows.slice(0, 40);
+      catPast.addSources(rows.map((r) => { const q = propagate(r, st.cmp.yr); return A.source!(q.ra, q.dec, { name: `Gaia ${r.sourceId} · ${st.cmp.epoch}` }); }));
+      catSpx.addSources(rows.map((r) => { const q = propagate(r, st.base.yr); return A.source!(q.ra, q.dec, { name: `Gaia ${r.sourceId} · SPHEREx` }); }));
+    } catch { /* маркеры необязательны: таблица остаётся источником результата */ }
+  }
+
+  const netHint = localized(
+    "Нет прямого доступа из браузера (сеть или CORS). Администратору: задайте VITE_PROXY_URL (см. server/proxy.mjs).",
+    "No direct access from the browser (network or CORS). Admin: set VITE_PROXY_URL (see server/proxy.mjs).");
+
+  async function scan() {
+    if (!aladin || mv.busy) return;
+    mv.busy = true;
+    const st$ = $('#sv-mv-st'), btn = $<HTMLButtonElement>('#sv-mv-go');
+    btn.disabled = true;
+    st$.textContent = localized("Запрос к Gaia DR3 и IRSA…", "Querying Gaia DR3 and IRSA…");
+    const [ra, dec] = aladin.getRaDec();
+    const radius = Math.min(Math.max(aladin.getFov()[0] / 2, 0.02), 1.5);
+    const minPm = +$<HTMLSelectElement>('#sv-mv-pm').value;
+    const [g, i] = await Promise.allSettled([gaiaMovers(ra, dec, radius, minPm), spherexEpochs(ra, dec)]);
+    mv.gaiaErr = mv.irsaErr = '';
+    if (g.status === 'fulfilled') { mv.rows = g.value.rows; mv.total = g.value.rows.length; mv.gaia = g.value.prov; }
+    else { mv.rows = []; mv.gaiaErr = `Gaia DR3: ${netHint}`; }
+    if (i.status === 'fulfilled') { mv.obs = i.value.rows; mv.irsa = i.value.prov; }
+    else { mv.obs = []; mv.irsaErr = `IRSA SPHEREx: ${netHint}`; }
+    mv.scanned = true; mv.busy = false; btn.disabled = false;
+    st$.textContent = `RA ${fmt(ra, 3)}° · Dec ${fmt(dec, 3)}° · ${localized("радиус", "radius")} ${fmt(radius * 60, 1)}′ · ${new Date().toISOString().slice(11, 19)} UTC`;
+    renderEpochs(); renderMovers(); drawMarkers();
+  }
+  side.querySelector('#sv-mv-go')!.addEventListener('click', () => { void scan(); });
+  side.querySelector('#sv-mv-list')!.addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-mv]');
+    if (!b || !aladin) return;
+    const r = mv.rows[+b.dataset.mv!];
+    const q = propagate(r, st.base.yr);
+    aladin.gotoRaDec(q.ra, q.dec); aladin.setFoV(0.04);
+  });
+
   function applyLayers() {
     if (!aladin || !lib) return;
     aladin.setBaseImageLayer(mk(st.base));
@@ -102,6 +218,8 @@ export function initSkyViewer(): SkyViewer {
     }
     applyMix();
     renderInfo();
+    renderMovers();
+    drawMarkers();
   }
   function setOpacity(o: number) { if (cmpLayer) (cmpLayer.setOpacity ?? cmpLayer.setAlpha)?.call(cmpLayer, o); }
   function applyMix() {
