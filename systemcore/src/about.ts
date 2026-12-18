@@ -1,16 +1,129 @@
 import { localized } from './i18n';
-// «О проекте»: краткое описание для жюри, что решает проект, научная/общественная польза, источники данных.
+// «О проекте» и команда разработчиков для NASA Space Apps Challenge (Planet X & SPHEREx).
 
 export const SHORT_DESCRIPTION =
-  localized("Solar Explorer: реальные снимки неба SPHEREx со сравнением эпох, 3D-система в реальном времени, трекер 21 677 спутников и обломков CelesTrak со скринингом сближений и учебный поиск Planet X по параллаксу.", "Solar Explorer: real SPHEREx sky images with epoch comparison, a real-time 3D system, a tracker of 21,677 CelesTrak satellites and debris with conjunction screening, and an educational Planet X parallax search.");
+  localized(
+    "Solar Explorer: передовая научная обсерватория и поисковый инструмент NASA Space Apps (Global Nominee), объединяющий реальные ИК-обзоры SPHEREx, кросс-матч Gaia DR3 и трекер космических объектов.",
+    "Solar Explorer: advanced NASA Space Apps scientific observatory & discovery tool (Global Nominee) integrating real SPHEREx IR surveys, Gaia DR3 cross-matching, and space object tracking."
+  );
 
 export function initAbout() {
-  const el = document.createElement('section');
+  const el = document.createElement('div');
   el.id = 'about';
   el.className = 'hidden';
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', localized("О проекте", "About"));
-  el.innerHTML = `${localized("\n    <div class=\"ab-box ui-panel\">\n      <header><div><span class=\"ui-micro\">NASA Space Apps · Planet X and SPHEREx</span><strong>Solar Explorer</strong></div>\n        <button class=\"ab-x\" aria-label=\"Закрыть\"><svg viewBox=\"0 0 16 16\"><path d=\"M3 3l10 10M13 3L3 13\"/></svg></button></header>\n      <div class=\"ab-body\">\n        <p class=\"ab-lead\">", "\n    <div class=\"ab-box ui-panel\">\n      <header><div><span class=\"ui-micro\">NASA Space Apps · Planet X and SPHEREx</span><strong>Solar Explorer</strong></div>\n        <button class=\"ab-x\" aria-label=\"Close\"><svg viewBox=\"0 0 16 16\"><path d=\"M3 3l10 10M13 3L3 13\"/></svg></button></header>\n      <div class=\"ab-body\">\n        <p class=\"ab-lead\">")}${SHORT_DESCRIPTION}${localized("</p>\n        <section><h3>Задача челленджа → наш ответ</h3>\n          <table class=\"ui-table\">\n            <tr><td>Показать изображения неба SPHEREx</td><td><b>Небо SPHEREx</b>: настоящие карты всего неба QR2 (детекторы D1–D6 и цвет, 0,75–5 мкм) из архива NASA/IPAC IRSA, бесшовный зум</td></tr>\n            <tr><td>Легко увидеть, как небо меняется со временем</td><td>Наложение и мерцание SPHEREx (2025–26) с DSS2, 2MASS (1997–2001) и AllWISE (2010): видно собственное движение звёзд — звезда Барнарда сместилась почти на 5′</td></tr>\n            <tr><td>Planet X</td><td>Учебный поиск по методу параллакса: синтетические сектора, разностные кадры, две независимые оценки расстояния</td></tr>\n            <tr><td>Контекст миссии</td><td>Живая орбита SPHEREx по TLE (SGP4), конус сканирования, 102 спектральных канала</td></tr>\n          </table>\n        </section>\n        <section><h3>Кому полезно</h3>\n          <p>Учителям и школьникам — увидеть, что «неподвижные» звёзды движутся, и понять, как ищут далёкие планеты. Любителям астрономии — найти любую область неба в ИК. Всем — понять, насколько засорена околоземная орбита: трекер показывает реальные облака обломков и считает сближения на сутки вперёд.</p>\n        </section>\n        <section><h3>Данные</h3>\n          <table class=\"ui-table\">\n            <tr><td>Снимки SPHEREx QR2</td><td>NASA/JPL-Caltech/IPAC (IRSA), HiPS: CDS Strasbourg</td></tr>\n            <tr><td>DSS2 · 2MASS · AllWISE</td><td>STScI/Caltech/UMass/IPAC/NASA через HiPS CDS</td></tr>\n            <tr><td>Орбиты спутников и обломков</td><td>CelesTrak GP (сеть USSPACECOM), 21 677 объектов</td></tr>\n            <tr><td>Траектории аппаратов</td><td>JPL Horizons</td></tr>\n            <tr><td>Планеты и луны</td><td>Astronomy Engine (VSOP87, ELP/MPP02)</td></tr>\n            <tr><td>Астероиды и кометы</td><td>MPC/JPL (через Stellarium), 35 792 орбиты NEA</td></tr>\n            <tr><td>3D-модели</td><td>NASA 3D Resources, Space Radar (MIT)</td></tr>\n            <tr><td>Текстуры планет и Млечного Пути</td><td>Solar System Scope (CC BY 4.0), NASA 3D Resources</td></tr>\n            <tr><td>Фото</td><td>NASA Image and Video Library</td></tr>\n          </table>\n          <p class=\"ab-note\">Независимый учебный проект, не связан с NASA и не одобрен ею. Код открыт (MIT).</p>\n        </section>\n      </div>\n    </div>", "</p>\n        <section><h3>Challenge → our response</h3>\n          <table class=\"ui-table\">\n            <tr><td>Display SPHEREx sky images</td><td><b>SPHEREx Sky</b>: real QR2 all-sky maps (detectors D1–D6 and color, 0.75–5 μm) from the NASA/IPAC IRSA archive, with seamless zoom</td></tr>\n            <tr><td>Easily see how the sky changes over time</td><td>Overlay and blink SPHEREx (2025–26) with DSS2, 2MASS (1997–2001) and AllWISE (2010): stellar proper motion becomes visible — Barnard’s Star has moved almost 5′</td></tr>\n            <tr><td>Planet X</td><td>Educational parallax search: synthetic sectors, difference images, two independent distance estimates</td></tr>\n            <tr><td>Mission context</td><td>Live SPHEREx TLE orbit (SGP4), scan cone, 102 spectral channels</td></tr>\n          </table>\n        </section>\n        <section><h3>Who is it for?</h3>\n          <p>Teachers and students can see that “fixed” stars move and learn how distant planets are sought. Astronomy enthusiasts can explore any sky region in infrared. Everyone can see how crowded Earth orbit is: the tracker shows real debris clouds and screens conjunctions one day ahead.</p>\n        </section>\n        <section><h3>Data</h3>\n          <table class=\"ui-table\">\n            <tr><td>SPHEREx QR2 images</td><td>NASA/JPL-Caltech/IPAC (IRSA), HiPS: CDS Strasbourg</td></tr>\n            <tr><td>DSS2 · 2MASS · AllWISE</td><td>STScI/Caltech/UMass/IPAC/NASA via CDS HiPS</td></tr>\n            <tr><td>Satellite and debris orbits</td><td>CelesTrak GP (USSPACECOM network), 21,677 objects</td></tr>\n            <tr><td>Spacecraft trajectories</td><td>JPL Horizons</td></tr>\n            <tr><td>Planets and moons</td><td>Astronomy Engine (VSOP87, ELP/MPP02)</td></tr>\n            <tr><td>Asteroids and comets</td><td>MPC/JPL (via Stellarium), 35,792 NEA orbits</td></tr>\n            <tr><td>3D models</td><td>NASA 3D Resources, Space Radar (MIT)</td></tr>\n            <tr><td>Planet and Milky Way textures</td><td>Solar System Scope (CC BY 4.0), NASA 3D Resources</td></tr>\n            <tr><td>Photos</td><td>NASA Image and Video Library</td></tr>\n          </table>\n          <p class=\"ab-note\">Independent educational project, not affiliated with or endorsed by NASA. Open source (MIT).</p>\n        </section>\n      </div>\n    </div>")}`;
+  el.setAttribute('aria-label', localized("О проекте и команда", "About & Team"));
+  el.innerHTML = `
+    <div class="ab-box ui-panel">
+      <header>
+        <div>
+          <span class="ui-micro">NASA Space Apps Challenge · Global Nominee</span>
+          <strong>Solar System Core / Solar Explorer</strong>
+        </div>
+        <button class="ab-x" aria-label="${localized("Закрыть", "Close")}"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+      </header>
+      <div class="ab-body">
+        <p class="ab-lead">${SHORT_DESCRIPTION}</p>
+
+        <section>
+          <h3>${localized("Научное ядро и изюминка концепта", "Scientific Core & Concept Highlights")}</h3>
+          <table class="ui-table">
+            <tr><td>SPHEREx Sky & Multi-Epochs</td><td><b>Настоящие ИК-карты</b> (QR2, 0.75–5.0 мкм, детекторы D1–D6) из архива NASA/IPAC IRSA. Сравнение проходов в разное время для выявления собственного движения звёзд и поиска кандидатов (Planet X / TNO).</td></tr>
+            <tr><td>Astrometry & Gaia DR3</td><td>Кросс-матч с каталогом Gaia DR3, расчёт параллактического сдвига и угловой скорости смещения.</td></tr>
+            <tr><td>Spacecraft & Debris Tracker</td><td>Живая орбита SPHEREx (TLE, SGP4) с конусом сканирования и 21 677 объектов CelesTrak.</td></tr>
+          </table>
+        </section>
+
+        <section>
+          <h3>${localized("Команда разработчиков", "The Team")}</h3>
+          <p class="ab-subtext">${localized("Участники NASA Space Apps Challenge · Global Nominee", "NASA Space Apps Challenge Participants · Global Nominee")}</p>
+          <div class="team-grid">
+            <div class="team-card">
+              <div class="team-avatar">AA</div>
+              <strong>Arslonov Alisher</strong>
+              <div class="team-role">Lead Developer & Researcher</div>
+              <div class="team-links">
+                <span class="t-icon linkedin" title="LinkedIn (Protected)" aria-label="LinkedIn">in</span>
+                <a href="https://github.com/arslonovalisher095-create/SolarSystemCore" target="_blank" rel="noopener" class="t-icon github" title="GitHub Repository">gh</a>
+              </div>
+            </div>
+            <div class="team-card">
+              <div class="team-avatar">SD</div>
+              <strong>Shoxrux Daminov</strong>
+              <div class="team-role">Astrodynamics & Systems</div>
+              <div class="team-links">
+                <span class="t-icon linkedin" title="LinkedIn (Protected)" aria-label="LinkedIn">in</span>
+                <a href="https://github.com/arslonovalisher095-create/SolarSystemCore" target="_blank" rel="noopener" class="t-icon github" title="GitHub Repository">gh</a>
+              </div>
+            </div>
+            <div class="team-card">
+              <div class="team-avatar">RJ</div>
+              <strong>Rustamov Jafar</strong>
+              <div class="team-role">Data Pipelines & UI</div>
+              <div class="team-links">
+                <span class="t-icon linkedin" title="LinkedIn (Protected)" aria-label="LinkedIn">in</span>
+                <a href="https://github.com/arslonovalisher095-create/SolarSystemCore" target="_blank" rel="noopener" class="t-icon github" title="GitHub Repository">gh</a>
+              </div>
+            </div>
+            <div class="team-card">
+              <div class="team-avatar">KU</div>
+              <strong>Kuchkarov Umar</strong>
+              <div class="team-role">Simulation & Optics</div>
+              <div class="team-links">
+                <span class="t-icon linkedin" title="LinkedIn (Protected)" aria-label="LinkedIn">in</span>
+                <a href="https://github.com/arslonovalisher095-create/SolarSystemCore" target="_blank" rel="noopener" class="t-icon github" title="GitHub Repository">gh</a>
+              </div>
+            </div>
+            <div class="team-card">
+              <div class="team-avatar">SB</div>
+              <strong>Sherzodov Bobur</strong>
+              <div class="team-role">Backend & Integration</div>
+              <div class="team-links">
+                <span class="t-icon linkedin" title="LinkedIn (Protected)" aria-label="LinkedIn">in</span>
+                <a href="https://github.com/arslonovalisher095-create/SolarSystemCore" target="_blank" rel="noopener" class="t-icon github" title="GitHub Repository">gh</a>
+              </div>
+            </div>
+            <div class="team-card team-card-empty">
+              <div class="team-avatar none">—</div>
+              <strong>None</strong>
+              <div class="team-role">Contributor</div>
+              <div class="team-links">
+                <span class="t-icon linkedin" title="LinkedIn" aria-label="LinkedIn">in</span>
+                <a href="https://github.com/arslonovalisher095-create/SolarSystemCore" target="_blank" rel="noopener" class="t-icon github" title="GitHub">gh</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h3>${localized("Источники данных и атрибуция", "Data Sources & Credits")}</h3>
+          <table class="ui-table">
+            <tr><td>SPHEREx QR2 & IR Surveys</td><td>NASA/JPL-Caltech/IPAC (IRSA), HiPS CDS Strasbourg</td></tr>
+            <tr><td>DSS2 · 2MASS · AllWISE</td><td>STScI / Caltech / UMass / IPAC / NASA</td></tr>
+            <tr><td>Gaia DR3 Astrometry</td><td>ESA Gaia Mission / CDS</td></tr>
+            <tr><td>Satellite Orbits</td><td>CelesTrak GP (USSPACECOM network), 21,677 objects</td></tr>
+            <tr><td>Planets & Ephemeris</td><td>Astronomy Engine (VSOP87, ELP/MPP02), JPL Horizons</td></tr>
+          </table>
+
+          <div class="credits-footer">
+            <p>Background image by Andrew McCarthy.</p>
+            <p>Surface of 3D globe from Solar System Scope.</p>
+            <p>Topography of 3D globe / SPHEREx HiPS maps from NASA/IPAC IRSA & CDS.</p>
+            <p>Data gathered from NASA SPHEREx mission & Gaia DR3 (ESA).</p>
+            <p>Virtual Experience developed with Vite & Three.js.</p>
+            <div class="footer-bottom-row">
+              <span>© 2026 Solar System Core. All rights reserved.</span>
+              <a href="https://github.com/arslonovalisher095-create/SolarSystemCore" target="_blank" rel="noopener" class="footer-gh-link" aria-label="GitHub Repository">
+                <svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+                <span>GitHub (6 Repos)</span>
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  `;
+
   document.body.appendChild(el);
   const close = () => el.classList.add('hidden');
   el.querySelector('.ab-x')!.addEventListener('click', close);
