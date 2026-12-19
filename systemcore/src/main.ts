@@ -28,7 +28,7 @@ import {
 import { createSpherexSkyOverlay } from './spherexSky';
 import { initSpherexLab, SpherexLabController } from './spherexLab';
 import { initCommandPalette, PaletteItem } from './cmdk';
-import { startIntro } from './intro';
+import { startLanding } from './landing';
 import { Catalog, OrbitalObject, loadBundledCatalog, isLaunchDangerous } from './orbital/catalog';
 import { createEarthLayer, OBLIQUITY } from './orbital/earthLayer';
 import { sgp4, gmst, orbitRing, V3 } from './orbital/propagate';
@@ -1226,7 +1226,7 @@ initAssistant(() => ({ focusId: viewingGalaxy() ? 'milky-way' : focus?.def.id ??
   afterDraw(frame);
   hd.start();
   setTimeout(() => document.getElementById('loader')!.classList.add('done'), 400);
-  startIntro();
+  startLanding({ openSky: () => sky.open() });
   // Отладочный доступ из консоли браузера (dev/testing only, ничего не ломает в проде)
   (window as unknown as { __se: unknown }).__se = { kindOn, entities, select, clock, focus: () => focus };
 })();
