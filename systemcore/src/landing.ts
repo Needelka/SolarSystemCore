@@ -1,4 +1,5 @@
 import { localized, getLang, setLang } from './i18n';
+import { loadAladin, type AladinT } from './skyViewer';
 import './landing.css';
 // Лендинг по структуре Lunar Trek: фон на всю страницу, название по центру, панели
 // Explore / About / Contact, футер с кредитами и GitHub. Содержимое и палитра свои.
@@ -33,6 +34,60 @@ function stars(canvas: HTMLCanvasElement) {
   addEventListener('resize', draw);
 }
 
+
+// Фон: настоящее небо SPHEREx (HiPS CDS) медленно плывёт позади названия и пролетает по реальным целям.
+const FLIGHT: { name: string; ra: number; dec: number; fov: number }[] = [
+  { name: localized('Центр Галактики', 'Galactic Center'), ra: 266.42, dec: -29.0, fov: 42 },
+  { name: localized('Туманность Ориона', 'Orion Nebula'), ra: 83.82, dec: -5.39, fov: 22 },
+  { name: localized('Туманность Андромеды', 'Andromeda Galaxy'), ra: 10.68, dec: 41.27, fov: 18 },
+  { name: localized('Полюс эклиптики', 'Ecliptic pole'), ra: 270.0, dec: 66.56, fov: 55 },
+];
+const D2R = Math.PI / 180;
+const toVec = (ra: number, dec: number): [number, number, number] => [Math.cos(dec * D2R) * Math.cos(ra * D2R), Math.cos(dec * D2R) * Math.sin(ra * D2R), Math.sin(dec * D2R)];
+const fromVec = (v: number[]): [number, number] => [((Math.atan2(v[1], v[0]) / D2R) + 360) % 360, Math.asin(Math.max(-1, Math.min(1, v[2]))) / D2R];
+function slerp(a: number[], b: number[], t: number) {
+  const d = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])), w = Math.acos(d), s = Math.sin(w) || 1;
+  const k1 = Math.sin((1 - t) * w) / s, k2 = Math.sin(t * w) / s;
+  return [k1 * a[0] + k2 * b[0], k1 * a[1] + k2 * b[1], k1 * a[2] + k2 * b[2]];
+}
+async function skyBackdrop(root: HTMLElement) {
+  const host = root.querySelector<HTMLElement>('.ld-sky')!;
+  const hud = root.querySelector<HTMLElement>('#ld-hud')!;
+  try {
+    const lib = await loadAladin();
+    const a: AladinT = lib.aladin(host, {
+      fov: FLIGHT[0].fov, target: `${FLIGHT[0].ra} ${FLIGHT[0].dec}`, cooFrame: 'ICRS',
+      showReticle: false, showZoomControl: false, showFullscreenControl: false, showLayersControl: false, showGotoControl: false,
+      showFrame: false, showCooGridControl: false, showProjectionControl: false, showSettingsControl: false, showShareControl: false,
+      showSimbadPointerControl: false, showContextMenu: false, showStatusBar: false,
+    });
+    a.setBaseImageLayer(lib.imageHiPS ? lib.imageHiPS('https://alasky.cds.unistra.fr/SPHEREx/color') : a.newImageSurvey?.('https://alasky.cds.unistra.fr/SPHEREx/color'));
+    host.classList.add('ready');
+    const DWELL = 11000, FLY = 7000;
+    let i = 0, t0 = performance.now(), ra = FLIGHT[0].ra, dec = FLIGHT[0].dec, fov = FLIGHT[0].fov, last = 0;
+    const ease = (x: number) => x * x * (3 - 2 * x);
+    const frame = (now: number) => {
+      requestAnimationFrame(frame);
+      if (root.hidden || document.hidden || root.scrollTop > innerHeight * 1.2) { t0 += now - (last || now); last = now; return; }
+      last = now;
+      const cur = FLIGHT[i], nxt = FLIGHT[(i + 1) % FLIGHT.length], el = now - t0;
+      if (el < DWELL) {
+        ra = cur.ra + (el / 1000) * 0.12; dec = cur.dec; fov = cur.fov * (1 - 0.06 * (el / DWELL));
+      } else if (el < DWELL + FLY) {
+        const k = ease((el - DWELL) / FLY);
+        [ra, dec] = fromVec(slerp(toVec(cur.ra + (DWELL / 1000) * 0.12, cur.dec), toVec(nxt.ra, nxt.dec), k));
+        fov = cur.fov * 0.94 + (nxt.fov - cur.fov * 0.94) * k;
+      } else { i = (i + 1) % FLIGHT.length; t0 = now; }
+      a.gotoRaDec(ra, dec); a.setFoV(fov);
+      const shown = el < DWELL + FLY * 0.5 ? cur : nxt;
+      hud.textContent = `SPHEREx QR2 · ${shown.name} · RA ${ra.toFixed(2)}° Dec ${dec.toFixed(2)}°`;
+    };
+    requestAnimationFrame(frame);
+  } catch {
+    hud.textContent = '';
+  }
+}
+
 export function startLanding(hooks: LandingHooks) {
   const route = location.hash.replace(/^#\/?/, '').split('?')[0].split('/')[0];
   const params = new URLSearchParams(location.hash.split('?')[1] ?? location.search);
@@ -48,7 +103,7 @@ export function startLanding(hooks: LandingHooks) {
   const root = document.createElement('div');
   root.id = 'landing';
   root.innerHTML = `
-    <div class="ld-bg"><canvas></canvas><div class="ld-planet"></div></div>
+    <div class="ld-bg"><canvas></canvas><div class="ld-sky"></div><div class="ld-shade"></div></div>
     <nav class="ld-nav"><div class="ld-nav-in">
       <a data-t="ld-explore">${L('Начать', 'Explore')}</a>
       <a data-t="ld-about">${L('О проекте', 'About')}</a>
@@ -56,7 +111,7 @@ export function startLanding(hooks: LandingHooks) {
       <a data-lang="${getLang() === 'ru' ? 'en' : 'ru'}">${getLang() === 'ru' ? 'EN' : 'RU'}</a>
     </div></nav>
 
-    <header class="ld-home"><h1 class="ld-hero-title">SOLAR EXPLORER</h1></header>
+    <header class="ld-home"><h1 class="ld-hero-title" aria-label="SOLAR EXPLORER">${[...'SOLAR EXPLORER'].map((c, i) => `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</span>`).join('')}</h1><p class="ld-hud" id="ld-hud"></p></header>
 
     <section id="ld-explore"><div class="ld-panel light"><div class="ld-container">
       <div class="ld-header"><h2 class="rv">${L('Начать', 'Explore the sky')}</h2></div>
@@ -121,6 +176,7 @@ export function startLanding(hooks: LandingHooks) {
   if (deepLink) { root.hidden = true; document.body.classList.remove('landing-on'); }
 
   stars(root.querySelector('canvas')!);
+  skyBackdrop(root);
 
   const scrollTo = (id: string) => { const el = root.querySelector<HTMLElement>(`#${id}`); if (el) root.scrollTo({ top: el.offsetTop - 20, behavior: 'smooth' }); };
   root.querySelectorAll<HTMLElement>('[data-t]').forEach((a) => a.addEventListener('click', () => scrollTo(a.dataset.t!)));
