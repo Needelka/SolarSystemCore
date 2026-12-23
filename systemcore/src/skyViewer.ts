@@ -8,7 +8,7 @@ import { gaiaMovers, spherexEpochs, type GaiaMover, type SpherexObs, type Proven
 // Просмотрщик — Aladin Lite v3 (CDS, GPL-3.0), загружается с CDN при первом открытии.
 import './skyViewer.css';
 
-type AladinT = {
+export type AladinT = {
   setBaseImageLayer(l: unknown): void;
   setOverlayImageLayer(l: unknown, name?: string): unknown;
   removeImageLayer?(name: string): void;
@@ -22,7 +22,7 @@ type AladinT = {
   addCatalog?(c: unknown): void;
 };
 type CatT = { addSources(s: unknown[]): void; removeAll?(): void; clear?(): void };
-type ALib = { init: Promise<void>; aladin(sel: string | HTMLElement, opts: object): AladinT; imageHiPS?(idOrUrl: string, opts?: object): unknown; catalog?(o: object): CatT; source?(ra: number, dec: number, d?: object): unknown };
+export type ALib = { init: Promise<void>; aladin(sel: string | HTMLElement, opts: object): AladinT; imageHiPS?(idOrUrl: string, opts?: object): unknown; catalog?(o: object): CatT; source?(ra: number, dec: number, d?: object): unknown };
 
 const ALADIN_JS = 'https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js';
 
@@ -61,7 +61,7 @@ const TARGETS: Target[] = [
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 let libPromise: Promise<ALib> | null = null;
-function loadAladin(): Promise<ALib> {
+export function loadAladin(): Promise<ALib> {
   if (!libPromise) libPromise = new Promise((res, rej) => {
     const w = window as unknown as { A?: ALib };
     if (w.A) return void w.A.init.then(() => res(w.A!));

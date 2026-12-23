@@ -12,12 +12,13 @@ body.landing-on #header,body.landing-on #labels,body.landing-on #events,body.lan
 #landing hr{border:0;border-top:1px solid currentColor;opacity:.25;margin:1rem 0}
 
 /* фон */
-.ld-bg{position:fixed;inset:0;z-index:0;overflow:hidden;filter:brightness(.85)}
+.ld-bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:#04060a}
+.ld-sky{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 2.4s ease;filter:brightness(1.35) saturate(1.2) contrast(1.05)}
+.ld-sky.ready{opacity:1}
+.ld-sky>*{width:100%!important;height:100%!important}
+.ld-sky [class*="aladin-"]:not(.aladin-imageCanvas):not(.aladin-gridCanvas):not(.aladin-catalogCanvas):not(.aladin-reticleCanvas):not(.aladin-container):not(.aladin-main){display:none!important}
+.ld-shade{position:absolute;inset:0;pointer-events:none;background:rgba(4,6,10,.28);box-shadow:inset 0 0 22vmax 6vmax rgba(4,6,10,.92)}
 .ld-bg canvas{position:absolute;inset:0;width:100%;height:100%}
-.ld-planet{position:absolute;left:50%;top:50%;width:min(76vmin,720px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);
-  background:url(/textures/neptune.png) 0 0/auto 100% repeat-x;animation:ldSpin 420s linear infinite;
-  box-shadow:inset -70px -30px 110px 20px rgba(0,0,0,.92),inset 10px 6px 30px rgba(180,210,255,.18)}
-@keyframes ldSpin{to{background-position:-1400px 0}}
 
 /* шапка */
 .ld-nav{position:fixed;top:0;left:0;right:0;z-index:5;padding:14px 0;transition:background-color .5s ease}
@@ -29,8 +30,13 @@ body.landing-on #header,body.landing-on #labels,body.landing-on #events,body.lan
 
 /* главный экран */
 .ld-home{position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:3.5vw}
-.ld-hero-title{font-size:clamp(2.6rem,9vw,5rem);line-height:1.2;letter-spacing:.04em;opacity:0;transition:opacity 1.8s ease}
-.ld-hero-title.in{opacity:1}
+.ld-hero-title{font-size:clamp(2.4rem,10vw,7.5rem);font-weight:300;line-height:1.1;letter-spacing:.16em;padding-left:.16em;white-space:nowrap;text-shadow:0 0 40px rgba(4,6,10,.85)}
+.ld-hero-title span{display:inline-block;opacity:0;transform:translateY(.35em);filter:blur(12px);transition:opacity 1.4s ease,transform 1.4s cubic-bezier(.2,.8,.2,1),filter 1.4s ease;transition-delay:calc(var(--i)*70ms + 300ms)}
+.ld-hero-title.in span{opacity:1;transform:none;filter:none}
+.ld-hud{position:absolute;left:28px;bottom:24px;font:400 12px var(--f-mono);letter-spacing:.06em;color:rgba(255,255,255,.7);text-align:left}
+.ld-hud::before{content:"";display:inline-block;width:7px;height:7px;margin-right:10px;background:#ff6b2c;animation:ldBlink 1.6s steps(2) infinite}
+.ld-hud:empty::before{display:none}
+@keyframes ldBlink{50%{opacity:.15}}
 
 /* панели */
 #landing section,#landing footer{position:relative;z-index:1}
@@ -87,4 +93,4 @@ body.landing-on #header,body.landing-on #labels,body.landing-on #events,body.lan
 .ld-gh:hover{opacity:.75;transform:translateY(-5px)}
 @media (max-width:990px){.ld-footer .ld-container{text-align:center}.ld-footer p{margin-left:0;font-size:.75rem}.ld-foot-row{flex-direction:column;align-items:center;gap:12px}.ld-gh{margin:0}}
 
-@media (prefers-reduced-motion:reduce){.ld-planet{animation:none}.rv,.ld-hero-title{opacity:1;transform:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.ld-hud::before{animation:none}.rv,.ld-hero-title span{opacity:1;transform:none;filter:none;transition:none}}
